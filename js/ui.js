@@ -146,8 +146,10 @@ export function render(now = Date.now()) {
     nextCheekyAt = now + 5_000; // first comment shortly after starting focus
   }
 
+  const startLabel = onBreak ? 'Start Break' : 'Start Focus';
+  document.title = running ? `${fmtTime(info.remaining)} - Stumato` : `${startLabel} - Stumato`;
   els.startBtn.classList.toggle('hidden', running);
-  if (!running) els.startBtn.textContent = onBreak ? 'Start Break' : 'Start Focus';
+  if (!running) els.startBtn.textContent = startLabel;
   els.autoToggle.checked = state.autoStart;
 
   const rate = productionPerSec(state);
