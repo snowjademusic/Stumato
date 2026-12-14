@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stumato — Pomodoro Idle</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>🍅 Stumato</h1>
+    <p class="tagline">focus to earn, break to invest</p>
+  </header>
+
+  <main>
+    <section id="timer-panel" class="panel">
+      <div id="phase-label" class="phase-label"></div>
+      <div id="timer-display">--:--</div>
+      <div id="phase-progress"><div id="phase-progress-fill"></div></div>
+
+      <div id="stats"></div>
+
+      <div id="prestige-panel">
+        <h2>Compost Bin</h2>
+        <p id="prestige-info"></p>
+        <button id="prestige-btn" data-action="prestige" disabled>Compost</button>
+      </div>
+    </section>
+
+    <section id="shop-panel" class="panel">
+      <h2>Garden Shop</h2>
+      <div id="shop-note"></div>
+      <div id="upgrades"></div>
+    </section>
+  </main>
+
+  <div id="away-banner" class="hidden"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
