@@ -6,12 +6,12 @@ A pomodoro timer idle game.
 
 - **Work phase (25 minutes):** Press **Start Focus**, then focus. You earn a small base trickle of 🌞 Sunlight while the timer runs.
 - **Round cycle:** Study rounds are counted 1–4. After the 4th round you get a **15-minute long break** instead of the usual 5 — and the long break *does* produce, as a reward. Then the cycle restarts at round 1.
-- **Break phase (5 minutes):** When work ends, the timer waits for you to press **Start Break** (unless *Auto-start* is toggled on). The shop is only visible during breaks — spend Sunlight to buy and toggle upgrades.
+- **Break phase (5 minutes):** When work ends, the timer waits for you to press **Start Break** (unless *Auto-start* is toggled on). The shop is only visible during breaks. Spend Sunlight to buy and toggle upgrades.
 - **You only earn during study time** (and during long breaks). Short breaks are purely for spending.
 - **Reset timer:** Jumps straight back to a fresh round-1 study session with a full 25:00 on the clock.
 - **Auto-start:** Toggle it on to chain phases automatically (work → break → work…). Off by default; the timer always waits for you to start each phase.
-- **Prestige:** During an active break you can **Compost** — reset resources and upgrades in exchange for 🪱 Fertilizer. Each Fertilizer point grants a permanent +2% production multiplier.
-- **The page must stay open:** Production only happens while the game is running — even in a background tab is fine (the browser throttles background tabs, but the game catches up when it wakes). Closing the page **pauses everything**: the timer freezes at exactly where it was, no Sunlight accrues, and reopening resumes right where you left off — regardless of the auto-start setting.
+- **Prestige:** During an active break you can **Compost:** reset resources and upgrades in exchange for 🪱 Fertilizer. Each Fertilizer point grants a permanent +2% production multiplier.
+- **The page must stay open:** Production only happens while the game is running, even in a background tab is fine (the browser throttles background tabs, but the game catches up when it wakes). Closing the page **pauses everything**: the timer freezes at exactly where it was, no Sunlight accrues, and reopening resumes right where you left off, regardless of the auto-start setting.
 
 The loop: focus to earn, break to invest, repeat.
 
