@@ -1,5 +1,5 @@
 import { loadState, saveState } from './state.js';
-import { syncPhases, startPhase } from './timer.js';
+import { syncPhases, startPhase, resetTimer } from './timer.js';
 import { tick, applyOfflineEarnings } from './economy.js';
 import { buyUpgrade, toggleUpgrade } from './upgrades.js';
 import { doPrestige } from './prestige.js';
@@ -19,6 +19,7 @@ setActions({
   buy: (id) => { if (buyUpgrade(state, id)) saveAndRender(); },
   toggle: (id) => { if (toggleUpgrade(state, id)) saveAndRender(); },
   start: () => { startPhase(state); saveAndRender(); },
+  reset: () => { resetTimer(state); saveAndRender(); },
   setAuto: (on) => { state.autoStart = on; saveAndRender(); },
   prestige: () => { if (doPrestige(state) > 0) saveAndRender(); },
 });

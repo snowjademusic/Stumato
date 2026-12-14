@@ -5,14 +5,20 @@ import { phaseDurationMs, syncPhases } from './timer.js';
 export const BASE_WORK_RATE = 0.2;                  // resources/sec while focusing
 export const OFFLINE_CAP_MS = 24 * 60 * 60 * 1000;  // max offline accrual: 24h
 
+// Work always earns; the long break earns too (it's a reward). Short breaks
+// and waits earn nothing.
+export function isEarningPhase(state) {
+  return state.phase === 'work' || (state.phase === 'break' && state.breakLong);
+}
+
 export function productionPerSec(state) {
-  if (!state.phaseRunning) return 0; // waiting phases produce nothing
+  if (!state.phaseRunning || !isEarningPhase(state)) return 0;
   let rate = 0;
+  if (state.phase === 'work') rate += BASE_WORK_RATE;
   for (const def of UPGRADES) {
     const owned = state.upgrades[def.id];
     if (owned && owned.active) rate += def.producesPerSec * owned.count;
   }
-  if (state.phase === 'work') rate += BASE_WORK_RATE;
   return rate * prestigeMultiplier(state);
 }
 
@@ -27,7 +33,8 @@ export function tick(state, dtSec) {
 }
 
 // Grant resources for time spent away (capped at OFFLINE_CAP_MS).
-// Auto-start on: accrue the whole away period as before.
+// Only work-phase seconds count toward production.
+// Auto-start on: phases chain, so work time accrues throughout the away period.
 // Auto-start off: only the still-running phase accrues — once it would have
 // ended, the game waits and nothing more is produced.
 export function applyOfflineEarnings(state, now = Date.now()) {
@@ -47,7 +54,7 @@ export function applyOfflineEarnings(state, now = Date.now()) {
 
   if (!state.phaseRunning) return { elapsedMs, gain: 0 };
 
-  const remainingMs = Math.max(0, phaseDurationMs(state.phase) - (state.lastSavedAt - state.phaseStartedAt));
+  const remainingMs = Math.max(0, phaseDurationMs(state.phase, state.breakLong) - (state.lastSavedAt - state.phaseStartedAt));
   const productiveMs = Math.min(remainingMs, elapsedMs);
   const gain = productionPerSec(state) * (productiveMs / 1000);
   if (gain > 0) {

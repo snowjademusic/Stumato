@@ -1,4 +1,4 @@
-import { WORK_MS, BREAK_MS, phaseInfo, syncPhases, startPhase } from '../js/timer.js';
+import { WORK_MS, BREAK_MS, LONG_BREAK_MS, ROUNDS_PER_CYCLE, phaseInfo, syncPhases, startPhase, resetTimer } from '../js/timer.js';
 import { defaultState } from '../js/state.js';
 import { tick, productionPerSec, applyOfflineEarnings, OFFLINE_CAP_MS, BASE_WORK_RATE } from '../js/economy.js';
 import { UPGRADES, upgradeCost, buyUpgrade, toggleUpgrade } from '../js/upgrades.js';
@@ -14,6 +14,8 @@ const T = 1_000_000;
 
 check('work is 25 minutes', WORK_MS === 25 * 60 * 1000);
 check('break is 5 minutes', BREAK_MS === 5 * 60 * 1000);
+check('long break is 15 minutes', LONG_BREAK_MS === 15 * 60 * 1000);
+check('4 rounds per cycle', ROUNDS_PER_CYCLE === 4);
 
 // ---- phases must be actively started ----
 let s = defaultState(T);
@@ -56,6 +58,33 @@ syncPhases(s, T + WORK_MS + BREAK_MS + 30 * 1000);
 check('auto: after full cycle back to work', s.phase === 'work' && s.phaseRunning === true);
 check('auto: overflow carried into work timer', phaseInfo(s, T + WORK_MS + BREAK_MS + 30 * 1000).remaining === WORK_MS - 30 * 1000);
 
+// ---- 4-round cycle with long break ----
+s = defaultState(T);
+s.autoStart = true;
+startPhase(s, T);
+syncPhases(s, T + WORK_MS);
+check('round 2 after first work', s.phase === 'break' && s.round === 2 && !s.breakLong);
+syncPhases(s, T + WORK_MS + BREAK_MS);
+check('work 2 is round 2', s.phase === 'work' && s.round === 2 && !s.breakLong);
+syncPhases(s, T + 3 * WORK_MS + 2 * BREAK_MS);
+check('round 4 after three rounds', s.phase === 'break' && s.round === 4 && !s.breakLong);
+syncPhases(s, T + 4 * WORK_MS + 3 * BREAK_MS);
+check('long break after round 4', s.phase === 'break' && s.breakLong && s.round === 4);
+check('long break duration is 15 min', phaseInfo(s, T + 4 * WORK_MS + 3 * BREAK_MS).duration === LONG_BREAK_MS);
+syncPhases(s, T + 4 * WORK_MS + 3 * BREAK_MS + LONG_BREAK_MS);
+check('cycle restarts after long break', s.phase === 'work' && s.round === 1 && !s.breakLong);
+
+// ---- reset ----
+s = defaultState(T);
+startPhase(s, T);
+s.phase = 'break';
+s.breakLong = true;
+s.round = 4;
+s.phaseStartedAt = T - 60 * 1000;
+resetTimer(s, T);
+check('reset returns to round-1 study', s.phase === 'work' && s.round === 1 && !s.breakLong && s.phaseRunning === true);
+check('reset restores full 25 minutes', phaseInfo(s, T).remaining === WORK_MS);
+
 // auto-start off: stop at the boundary and wait
 s = defaultState(T);
 startPhase(s, T);
@@ -94,13 +123,37 @@ s.resources = sprout.baseCost;
 check('buy succeeds in active break', buyUpgrade(s, sprout.id, T) === true);
 check('resources deducted', s.resources === 0);
 check('sprout active after purchase', s.upgrades[sprout.id].active === true);
-check('production reflects sprout', productionPerSec(s) > 0);
+check('break produces nothing', productionPerSec(s) === 0);
 check('toggle flips active', toggleUpgrade(s, sprout.id) === true && s.upgrades[sprout.id].active === false);
-check('inactive upgrade produces nothing', productionPerSec(s) === 0);
+check('toggle rejected during work', (() => {
+  s.phase = 'work';
+  startPhase(s, T);
+  return toggleUpgrade(s, sprout.id) === false;
+})());
+
+// production happens only during study time
+check('work earns base rate with inactive sprout', productionPerSec(s) === BASE_WORK_RATE);
+s.phase = 'break';
+s.phaseStartedAt = T;
+toggleUpgrade(s, sprout.id); // reactivate during break
+s.phase = 'work';
+startPhase(s, T);
+check('active upgrade produces during work', Math.abs(productionPerSec(s) - (BASE_WORK_RATE + sprout.producesPerSec)) < 1e-9);
+
+// ---- long break produces, short break does not ----
+s = defaultState(T);
+s.phase = 'break';
+s.breakLong = true;
+s.phaseRunning = true;
+s.phaseStartedAt = T;
+s.upgrades[sprout.id] = { count: 1, active: true };
+check('long break produces', Math.abs(productionPerSec(s) - sprout.producesPerSec) < 1e-9);
+s.breakLong = false;
+check('short break produces nothing', productionPerSec(s) === 0);
 
 // ---- offline earnings, auto-start on ----
 s = defaultState(T);
-s.phase = 'break';
+s.phase = 'work';
 s.phaseRunning = true;
 s.phaseStartedAt = T;
 s.autoStart = true;
@@ -112,18 +165,15 @@ check('auto: offline gain positive', away.gain > 0);
 check('auto: offline gain added to resources', s.resources === away.gain);
 
 // ---- offline earnings, auto-start off ----
-// saved with break 1 min in (4 min remaining), then 10 min pass -> only 4 min accrue
+// saved 1 min into work (24 min remaining), then 30 min pass -> only the 24 work min accrue
 s = defaultState(T);
-s.phase = 'break';
 s.phaseRunning = true;
 s.phaseStartedAt = T - 60 * 1000;
 s.autoStart = false;
-s.upgrades[sprout.id] = { count: 10, active: true };
 s.lastSavedAt = T;
-const rate = 10 * sprout.producesPerSec; // no work base rate, no fertilizer
-const T_LATER = T + 10 * 60 * 1000;
+const T_LATER = T + 30 * 60 * 1000;
 away = applyOfflineEarnings(s, T_LATER);
-check('manual: only remaining phase time accrues', Math.abs(away.gain - rate * 4 * 60) < 1e-6);
+check('manual: only remaining work time accrues', Math.abs(away.gain - BASE_WORK_RATE * 24 * 60) < 1e-6);
 check('manual: game waits after boundary passes', s.phaseRunning === false);
 
 // saved while already waiting -> nothing accrues

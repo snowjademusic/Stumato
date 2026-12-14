@@ -1,5 +1,5 @@
 export const SAVE_KEY = 'stumato_save_v1';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export function defaultState(now = Date.now()) {
   return {
@@ -10,6 +10,8 @@ export function defaultState(now = Date.now()) {
     phaseStartedAt: now,
     phaseRunning: false,        // phases must be actively started unless autoStart is on
     autoStart: false,
+    round: 1,                   // current study round within the 4-round cycle
+    breakLong: false,           // current break is the 15-minute reward break
     resources: 0,
     earnedSincePrestige: 0,
     lifetimeEarned: 0,

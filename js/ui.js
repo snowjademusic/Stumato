@@ -1,5 +1,5 @@
 import { UPGRADES, upgradeCost, ownedCount, isUpgradeActive } from './upgrades.js';
-import { phaseInfo } from './timer.js';
+import { phaseInfo, ROUNDS_PER_CYCLE } from './timer.js';
 import { productionPerSec } from './economy.js';
 import { fertilizerGain, prestigeMultiplier, canPrestige } from './prestige.js';
 
@@ -15,6 +15,7 @@ export function initUI(gameState) {
     timerDisplay: document.getElementById('timer-display'),
     progressFill: document.getElementById('phase-progress-fill'),
     startBtn: document.getElementById('start-btn'),
+    resetBtn: document.getElementById('reset-btn'),
     autoToggle: document.getElementById('autostart-toggle'),
     stats: document.getElementById('stats'),
     shopPanel: document.getElementById('shop-panel'),
@@ -26,6 +27,7 @@ export function initUI(gameState) {
   };
   buildShop();
   els.startBtn.addEventListener('click', () => actions.start());
+  els.resetBtn.addEventListener('click', () => actions.reset());
   els.autoToggle.addEventListener('change', () => actions.setAuto(els.autoToggle.checked));
   els.prestigeBtn.addEventListener('click', () => actions.prestige());
   els.awayBanner.addEventListener('click', (e) => {
@@ -38,6 +40,7 @@ export const actions = {
   buy: () => {},
   toggle: () => {},
   start: () => {},
+  reset: () => {},
   setAuto: () => {},
   prestige: () => {},
 };
@@ -86,9 +89,14 @@ export function render(now = Date.now()) {
   const running = state.phaseRunning;
 
   els.timerPanel.classList.toggle('break-mode', onBreak && running);
+  const roundTag = `round ${state.round}/${ROUNDS_PER_CYCLE}`;
   els.phaseLabel.textContent = running
-    ? (onBreak ? '☕ Break — invest in your garden' : '🍅 Focus time')
-    : (onBreak ? '☕ Break ready — start when you are' : '🍅 Focus ready — start when you are');
+    ? (onBreak
+        ? (state.breakLong ? '☕ Long break — still producing' : '☕ Break — invest in your garden')
+        : `🍅 Focus time — ${roundTag}`)
+    : (onBreak
+        ? (state.breakLong ? '☕ Long break ready — start when you are' : '☕ Break ready — start when you are')
+        : `🍅 Focus ready — ${roundTag} — start when you are`);
   els.timerDisplay.textContent = fmtTime(info.remaining);
   els.progressFill.style.width = `${(info.elapsed / info.duration) * 100}%`;
 
@@ -111,7 +119,7 @@ export function render(now = Date.now()) {
 
   els.shopPanel.classList.toggle('hidden', !onBreak);
   els.shopNote.textContent = running
-    ? 'Break time — buy and toggle upgrades freely.'
+    ? 'Break time — buy and toggle upgrades. They produce during focus and long breaks.'
     : 'Start the break to shop.';
 
   for (const def of UPGRADES) {
