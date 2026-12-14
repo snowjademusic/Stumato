@@ -1,18 +1,17 @@
 import { loadState, saveState } from './state.js';
-import { syncPhases, startPhase, resetTimer } from './timer.js';
-import { tick, applyOfflineEarnings } from './economy.js';
+import { syncPhases, startPhase, resetTimer, freezeWhileClosed } from './timer.js';
+import { tick } from './economy.js';
 import { buyUpgrade, toggleUpgrade } from './upgrades.js';
 import { doPrestige } from './prestige.js';
 import { startGameLoop } from './loop.js';
-import { initUI, setActions, render, showAwayBanner } from './ui.js';
+import { initUI, setActions, render } from './ui.js';
 
 const { state, fresh } = loadState();
-syncPhases(state);
-
-let away = null;
 if (!fresh) {
-  away = applyOfflineEarnings(state);
+  // The game only progresses while the page is open: resume the paused clock.
+  freezeWhileClosed(state);
 }
+syncPhases(state);
 
 initUI(state);
 setActions({
@@ -28,8 +27,6 @@ function saveAndRender() {
   saveState(state);
   render();
 }
-
-if (away) showAwayBanner(away);
 
 startGameLoop({
   onFrame: (now, dtSec) => {

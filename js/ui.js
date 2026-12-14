@@ -23,16 +23,12 @@ export function initUI(gameState) {
     upgrades: document.getElementById('upgrades'),
     prestigeBtn: document.getElementById('prestige-btn'),
     prestigeInfo: document.getElementById('prestige-info'),
-    awayBanner: document.getElementById('away-banner'),
   };
   buildShop();
   els.startBtn.addEventListener('click', () => actions.start());
   els.resetBtn.addEventListener('click', () => actions.reset());
   els.autoToggle.addEventListener('change', () => actions.setAuto(els.autoToggle.checked));
   els.prestigeBtn.addEventListener('click', () => actions.prestige());
-  els.awayBanner.addEventListener('click', (e) => {
-    if (e.target.dataset.action === 'dismiss-away') hideAwayBanner();
-  });
 }
 
 // Callbacks wired by main.js; kept separate so ui.js never mutates state directly.
@@ -135,18 +131,6 @@ export function render(now = Date.now()) {
   }
 }
 
-export function showAwayBanner({ elapsedMs, gain }) {
-  if (gain <= 0 || elapsedMs < 60 * 1000) return;
-  els.awayBanner.innerHTML = `
-    <span>While you were away for ${fmtDuration(elapsedMs)}: <strong>+${fmtNum(gain)}</strong> 🌞</span>
-    <button data-action="dismiss-away">✕</button>`;
-  els.awayBanner.classList.remove('hidden');
-}
-
-export function hideAwayBanner() {
-  els.awayBanner.classList.add('hidden');
-}
-
 function fmtTime(ms) {
   const total = Math.ceil(ms / 1000);
   const m = Math.floor(total / 60);
@@ -161,12 +145,4 @@ export function fmtNum(n) {
   if (n >= 100) return Math.floor(n).toString();
   if (Number.isInteger(n)) return n.toString();
   return n.toFixed(1);
-}
-
-function fmtDuration(ms) {
-  const totalMin = Math.floor(ms / 60000);
-  if (totalMin < 60) return `${totalMin}m`;
-  const h = Math.floor(totalMin / 60);
-  const m = totalMin % 60;
-  return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }

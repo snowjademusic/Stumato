@@ -14,9 +14,9 @@
   <h1>Stumato logic tests</h1>
   <div id="results"></div>
   <script type="module">
-    import { WORK_MS, BREAK_MS, LONG_BREAK_MS, ROUNDS_PER_CYCLE, phaseInfo, syncPhases, startPhase, resetTimer } from '../js/timer.js';
+    import { WORK_MS, BREAK_MS, LONG_BREAK_MS, ROUNDS_PER_CYCLE, phaseInfo, syncPhases, startPhase, resetTimer, freezeWhileClosed } from '../js/timer.js';
     import { defaultState } from '../js/state.js';
-    import { tick, productionPerSec, applyOfflineEarnings, OFFLINE_CAP_MS, BASE_WORK_RATE } from '../js/economy.js';
+    import { tick, productionPerSec, BASE_WORK_RATE } from '../js/economy.js';
     import { UPGRADES, upgradeCost, buyUpgrade, toggleUpgrade } from '../js/upgrades.js';
     import { prestigeMultiplier, fertilizerGain, canPrestige, doPrestige } from '../js/prestige.js';
 
@@ -163,37 +163,14 @@
     s.breakLong = false;
     check('short break produces nothing', productionPerSec(s) === 0);
 
-    // ---- offline earnings, auto-start on ----
+    // ---- the game pauses while the page is closed ----
     s = defaultState(T);
-    s.phase = 'work';
-    s.phaseRunning = true;
-    s.phaseStartedAt = T;
-    s.autoStart = true;
-    s.upgrades[sprout.id] = { count: 10, active: true };
-    s.lastSavedAt = T - 48 * 60 * 60 * 1000;
-    let away = applyOfflineEarnings(s, T);
-    check('auto: offline accrual capped at 24h', away.elapsedMs === OFFLINE_CAP_MS);
-    check('auto: offline gain positive', away.gain > 0);
-    check('auto: offline gain added to resources', s.resources === away.gain);
-
-    // ---- offline earnings, auto-start off ----
-    // saved 1 min into work (24 min remaining), then 30 min pass -> only the 24 work min accrue
-    s = defaultState(T);
-    s.phaseRunning = true;
-    s.phaseStartedAt = T - 60 * 1000;
-    s.autoStart = false;
+    startPhase(s, T);
     s.lastSavedAt = T;
-    const T_LATER = T + 30 * 60 * 1000;
-    away = applyOfflineEarnings(s, T_LATER);
-    check('manual: only remaining work time accrues', Math.abs(away.gain - BASE_WORK_RATE * 24 * 60) < 1e-6);
-    check('manual: game waits after boundary passes', s.phaseRunning === false);
-
-    s = defaultState(T);
-    s.phaseRunning = false;
-    s.autoStart = false;
-    s.lastSavedAt = T - 60 * 60 * 1000;
-    away = applyOfflineEarnings(s, T);
-    check('manual: waiting at save time accrues nothing', away.gain === 0);
+    freezeWhileClosed(s, T + 2 * 60 * 1000); // page closed for 2 minutes
+    check('closed time produces nothing', s.resources === 0);
+    check('timer resumes with same remaining time', phaseInfo(s, T + 2 * 60 * 1000).remaining === WORK_MS);
+    check('phase and round untouched', s.phase === 'work' && s.round === 1 && s.phaseRunning === true);
 
     // ---- prestige ----
     s = defaultState(T);

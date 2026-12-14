@@ -57,6 +57,14 @@ export function startPhase(state, now = Date.now()) {
   state.phaseStartedAt = now;
 }
 
+// The game only progresses while the page is open. Shift the phase clock
+// forward by the time spent closed so the timer resumes where it paused —
+// no production accrues for closed time.
+export function freezeWhileClosed(state, now = Date.now()) {
+  const awayMs = Math.max(0, now - state.lastSavedAt);
+  if (awayMs > 0) state.phaseStartedAt += awayMs;
+}
+
 // Abandon whatever phase is running and jump back to a fresh round-1 study session.
 export function resetTimer(state, now = Date.now()) {
   state.phase = 'work';
