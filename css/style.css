@@ -193,6 +193,25 @@ button.toggle-on:hover:not(:disabled) { background: #6ab340; }
 
 /* ---- away banner ---- */
 
+.hidden { display: none !important; }
+
+.start-btn {
+  display: block;
+  margin: 0 auto 0.8rem;
+  font-size: 1.05rem;
+  padding: 0.65rem 1.8rem;
+}
+
+.autostart {
+  display: block;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+  user-select: none;
+}
+
 #away-banner {
   position: fixed;
   top: 0.8rem;

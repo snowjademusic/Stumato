@@ -1,5 +1,5 @@
 export const SAVE_KEY = 'stumato_save_v1';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function defaultState(now = Date.now()) {
   return {
@@ -8,6 +8,8 @@ export function defaultState(now = Date.now()) {
     lastSavedAt: now,
     phase: 'work',              // 'work' | 'break'
     phaseStartedAt: now,
+    phaseRunning: false,        // phases must be actively started unless autoStart is on
+    autoStart: false,
     resources: 0,
     earnedSincePrestige: 0,
     lifetimeEarned: 0,
@@ -29,8 +31,9 @@ export function loadState(now = Date.now()) {
 
 function migrate(data, now) {
   const base = defaultState(now);
-  // Future saves: bump SAVE_VERSION and transform old shapes here.
+  // v1 saves had no pause concept — every saved phase was running.
   const merged = { ...base, ...data };
+  if (data.phaseRunning === undefined) merged.phaseRunning = true;
   merged.upgrades = { ...data.upgrades };
   return merged;
 }

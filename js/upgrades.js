@@ -20,7 +20,7 @@ export function isUpgradeActive(state, id) {
 }
 
 export function buyUpgrade(state, id, now = Date.now()) {
-  if (state.phase !== 'break') return false;
+  if (state.phase !== 'break' || !state.phaseRunning) return false;
   const def = UPGRADES.find((u) => u.id === id);
   if (!def) return false;
   const cost = upgradeCost(def, ownedCount(state, id));
@@ -34,7 +34,7 @@ export function buyUpgrade(state, id, now = Date.now()) {
 }
 
 export function toggleUpgrade(state, id) {
-  if (state.phase !== 'break') return false;
+  if (state.phase !== 'break' || !state.phaseRunning) return false;
   const owned = state.upgrades[id];
   if (!owned || owned.count === 0) return false;
   owned.active = !owned.active;

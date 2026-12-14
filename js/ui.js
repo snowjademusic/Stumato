@@ -14,7 +14,10 @@ export function initUI(gameState) {
     phaseLabel: document.getElementById('phase-label'),
     timerDisplay: document.getElementById('timer-display'),
     progressFill: document.getElementById('phase-progress-fill'),
+    startBtn: document.getElementById('start-btn'),
+    autoToggle: document.getElementById('autostart-toggle'),
     stats: document.getElementById('stats'),
+    shopPanel: document.getElementById('shop-panel'),
     shopNote: document.getElementById('shop-note'),
     upgrades: document.getElementById('upgrades'),
     prestigeBtn: document.getElementById('prestige-btn'),
@@ -22,6 +25,8 @@ export function initUI(gameState) {
     awayBanner: document.getElementById('away-banner'),
   };
   buildShop();
+  els.startBtn.addEventListener('click', () => actions.start());
+  els.autoToggle.addEventListener('change', () => actions.setAuto(els.autoToggle.checked));
   els.prestigeBtn.addEventListener('click', () => actions.prestige());
   els.awayBanner.addEventListener('click', (e) => {
     if (e.target.dataset.action === 'dismiss-away') hideAwayBanner();
@@ -32,6 +37,8 @@ export function initUI(gameState) {
 export const actions = {
   buy: () => {},
   toggle: () => {},
+  start: () => {},
+  setAuto: () => {},
   prestige: () => {},
 };
 
@@ -76,11 +83,18 @@ export function render(now = Date.now()) {
 
   const info = phaseInfo(state, now);
   const onBreak = info.phase === 'break';
+  const running = state.phaseRunning;
 
-  els.timerPanel.classList.toggle('break-mode', onBreak);
-  els.phaseLabel.textContent = onBreak ? '☕ Break — invest in your garden' : '🍅 Focus time';
+  els.timerPanel.classList.toggle('break-mode', onBreak && running);
+  els.phaseLabel.textContent = running
+    ? (onBreak ? '☕ Break — invest in your garden' : '🍅 Focus time')
+    : (onBreak ? '☕ Break ready — start when you are' : '🍅 Focus ready — start when you are');
   els.timerDisplay.textContent = fmtTime(info.remaining);
   els.progressFill.style.width = `${(info.elapsed / info.duration) * 100}%`;
+
+  els.startBtn.classList.toggle('hidden', running);
+  if (!running) els.startBtn.textContent = onBreak ? 'Start Break' : 'Start Focus';
+  els.autoToggle.checked = state.autoStart;
 
   const rate = productionPerSec(state);
   els.stats.innerHTML = `
@@ -92,12 +106,13 @@ export function render(now = Date.now()) {
   const gain = fertilizerGain(state);
   els.prestigeInfo.textContent =
     `Compost your progress for +${fmtNum(gain)} fertilizer (each point = +2% production). ` +
-    (onBreak ? '' : 'Available during breaks only.');
+    (onBreak && running ? '' : 'Available during an active break only.');
   els.prestigeBtn.disabled = !canPrestige(state);
 
-  els.shopNote.textContent = onBreak
+  els.shopPanel.classList.toggle('hidden', !onBreak);
+  els.shopNote.textContent = running
     ? 'Break time — buy and toggle upgrades freely.'
-    : 'Buying and toggling unlock when the break starts.';
+    : 'Start the break to shop.';
 
   for (const def of UPGRADES) {
     const row = rows[def.id];
@@ -105,8 +120,8 @@ export function render(now = Date.now()) {
     const cost = upgradeCost(def, count);
     row.owned.textContent = count > 0 ? `×${count}` : '';
     row.cost.textContent = fmtNum(cost);
-    row.buyBtn.disabled = !onBreak || state.resources < cost;
-    row.toggleBtn.disabled = !onBreak || count === 0;
+    row.buyBtn.disabled = !onBreak || !running || state.resources < cost;
+    row.toggleBtn.disabled = !onBreak || !running || count === 0;
     row.toggleBtn.textContent = isUpgradeActive(state, def.id) ? 'On' : 'Off';
     row.toggleBtn.classList.toggle('toggle-on', count > 0 && isUpgradeActive(state, def.id));
   }

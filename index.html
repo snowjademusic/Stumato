@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stumato — Pomodoro Idle</title>
+  <title>Stumato</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -17,6 +18,9 @@
       <div id="phase-label" class="phase-label"></div>
       <div id="timer-display">--:--</div>
       <div id="phase-progress"><div id="phase-progress-fill"></div></div>
+
+      <button id="start-btn" class="start-btn hidden">Start Focus</button>
+      <label class="autostart"><input type="checkbox" id="autostart-toggle"> Auto-start next phase</label>
 
       <div id="stats"></div>
 

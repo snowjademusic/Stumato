@@ -8,7 +8,7 @@ export function fertilizerGain(state) {
 }
 
 export function canPrestige(state) {
-  return state.phase === 'break' && fertilizerGain(state) >= 1;
+  return state.phase === 'break' && state.phaseRunning && fertilizerGain(state) >= 1;
 }
 
 // Reset resources + upgrades for a permanent production multiplier.

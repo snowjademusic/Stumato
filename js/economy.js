@@ -1,11 +1,12 @@
 import { UPGRADES } from './upgrades.js';
 import { prestigeMultiplier } from './prestige.js';
-import { syncPhases } from './timer.js';
+import { phaseDurationMs, syncPhases } from './timer.js';
 
 export const BASE_WORK_RATE = 0.2;                  // resources/sec while focusing
 export const OFFLINE_CAP_MS = 24 * 60 * 60 * 1000;  // max offline accrual: 24h
 
 export function productionPerSec(state) {
+  if (!state.phaseRunning) return 0; // waiting phases produce nothing
   let rate = 0;
   for (const def of UPGRADES) {
     const owned = state.upgrades[def.id];
@@ -25,16 +26,35 @@ export function tick(state, dtSec) {
   return gain;
 }
 
-// Grant resources for time spent away (capped). Call after syncPhases.
+// Grant resources for time spent away (capped at OFFLINE_CAP_MS).
+// Auto-start on: accrue the whole away period as before.
+// Auto-start off: only the still-running phase accrues — once it would have
+// ended, the game waits and nothing more is produced.
 export function applyOfflineEarnings(state, now = Date.now()) {
   const elapsedMs = Math.min(Math.max(0, now - state.lastSavedAt), OFFLINE_CAP_MS);
   if (elapsedMs <= 0) return { elapsedMs: 0, gain: 0 };
-  syncPhases(state, now);
-  const gain = productionPerSec(state) * (elapsedMs / 1000);
+
+  if (state.autoStart) {
+    syncPhases(state, now);
+    const gain = productionPerSec(state) * (elapsedMs / 1000);
+    if (gain > 0) {
+      state.resources += gain;
+      state.earnedSincePrestige += gain;
+      state.lifetimeEarned += gain;
+    }
+    return { elapsedMs, gain };
+  }
+
+  if (!state.phaseRunning) return { elapsedMs, gain: 0 };
+
+  const remainingMs = Math.max(0, phaseDurationMs(state.phase) - (state.lastSavedAt - state.phaseStartedAt));
+  const productiveMs = Math.min(remainingMs, elapsedMs);
+  const gain = productionPerSec(state) * (productiveMs / 1000);
   if (gain > 0) {
     state.resources += gain;
     state.earnedSincePrestige += gain;
     state.lifetimeEarned += gain;
   }
+  syncPhases(state, now); // flips to the next phase and stops it if the boundary passed
   return { elapsedMs, gain };
 }
