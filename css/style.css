@@ -45,6 +45,16 @@ main {
   padding: 0 1rem 2rem;
 }
 
+/* Wide screens: timer and shop side by side, but only while the shop is open (breaks). */
+@media (min-width: 900px) {
+  main.shop-open {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: start;
+    max-width: 1080px;
+  }
+}
+
 .panel {
   background: var(--panel);
   border: 1px solid var(--panel-edge);
@@ -68,32 +78,60 @@ main {
   font-size: 0.85rem;
 }
 
+/* ---- circular timer ---- */
+
+#timer-ring-wrap {
+  position: relative;
+  width: min(240px, 68vw);
+  margin: 0.6rem auto 0.4rem;
+  cursor: pointer;
+}
+
+#timer-ring {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#timer-ring .ring-bg {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 10;
+}
+
+#timer-ring .ring-fill {
+  fill: none;
+  stroke: var(--tomato);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 100px 100px;
+  transition: stroke-dashoffset 0.25s linear;
+}
+
 #timer-display {
-  text-align: center;
-  font-size: 4rem;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.6rem;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  margin: 0.2rem 0;
+  pointer-events: none;
 }
 
-#phase-progress {
-  height: 10px;
-  background: var(--bg);
-  border-radius: 5px;
-  overflow: hidden;
-  margin-bottom: 1rem;
-}
-
-#phase-progress-fill {
-  height: 100%;
-  width: 0%;
-  background: var(--tomato);
-  border-radius: 5px;
-  transition: width 0.25s linear;
-}
-
-#timer-panel.break-mode #phase-progress-fill { background: var(--leaf); }
+#timer-panel.break-mode .ring-fill { stroke: var(--leaf); }
 #timer-panel.break-mode #timer-display { color: var(--leaf); }
+
+.tip-line {
+  min-height: 1.4em;
+  margin: 0 0 0.6rem;
+  text-align: center;
+  color: var(--gold);
+  font-size: 0.85rem;
+  font-style: italic;
+}
 
 #stats {
   display: grid;
@@ -187,7 +225,7 @@ button:disabled {
 button.toggle-on { background: var(--leaf); color: #14240c; }
 button.toggle-on:hover:not(:disabled) { background: #6ab340; }
 
-/* ---- away banner ---- */
+/* ---- utilities ---- */
 
 .hidden { display: none !important; }
 
@@ -200,7 +238,7 @@ button.toggle-on:hover:not(:disabled) { background: #6ab340; }
 
 .reset-btn {
   display: block;
-  margin: 0 auto 0.8rem;
+  margin: 0.7rem auto 0;
   background: transparent;
   border: 1px solid var(--panel-edge);
   color: var(--muted);

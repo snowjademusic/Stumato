@@ -140,6 +140,19 @@ s.phase = 'work';
 startPhase(s, T);
 check('active upgrade produces during work', Math.abs(productionPerSec(s) - (BASE_WORK_RATE + sprout.producesPerSec)) < 1e-9);
 
+// ---- upgrade ladder progression ----
+check('10 upgrade tiers', UPGRADES.length === 10);
+check('unique upgrade ids', new Set(UPGRADES.map((u) => u.id)).size === UPGRADES.length);
+check('base costs strictly increase', UPGRADES.every((u, i) => i === 0 || u.baseCost > UPGRADES[i - 1].baseCost));
+for (const def of UPGRADES) {
+  const st = defaultState(T);
+  st.phase = 'break';
+  st.phaseRunning = true;
+  st.phaseStartedAt = T;
+  st.resources = upgradeCost(def, 0);
+  check(`buy ${def.id} in active break`, buyUpgrade(st, def.id, T) === true);
+}
+
 // ---- long break produces, short break does not ----
 s = defaultState(T);
 s.phase = 'break';

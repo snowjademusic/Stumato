@@ -7,13 +7,43 @@ let state = null;
 let els = {};
 const rows = {};
 
+const RING_RADIUS = 88;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+const CHEEKY_COMMENTS = [
+  'The shop opens on breaks. Go study, come back rich.',
+  'Yes, you should be studying. No, poking the tomato will not help.',
+  'Fun fact: refreshing this page teaches you nothing.',
+  'The tomatoes ripen on focus, not on clicks.',
+  'Error 404: break not found. Suggested replacement: homework.',
+  'Your focus left the chat. The timer noticed.',
+  'Break time is for spending. This is not break time.',
+  'The worms are unionised and they expect you to study.',
+  'Impatience detected. The ring fills at its own pace.',
+  'Somewhere a bee is pollinating. You could be doing something productive. Like studying.',
+];
+
+let lastCheeky = -1;
+let nextCheekyAt = 0;
+
+function showCheeky(now = Date.now()) {
+  let pick = Math.floor(Math.random() * CHEEKY_COMMENTS.length);
+  if (pick === lastCheeky) pick = (pick + 1) % CHEEKY_COMMENTS.length;
+  lastCheeky = pick;
+  els.tipLine.textContent = CHEEKY_COMMENTS[pick];
+  nextCheekyAt = now + 30_000;
+}
+
 export function initUI(gameState) {
   state = gameState;
   els = {
+    main: document.querySelector('main'),
     timerPanel: document.getElementById('timer-panel'),
     phaseLabel: document.getElementById('phase-label'),
     timerDisplay: document.getElementById('timer-display'),
-    progressFill: document.getElementById('phase-progress-fill'),
+    ringFill: document.getElementById('ring-fill'),
+    ringWrap: document.getElementById('timer-ring-wrap'),
+    tipLine: document.getElementById('tip-line'),
     startBtn: document.getElementById('start-btn'),
     resetBtn: document.getElementById('reset-btn'),
     autoToggle: document.getElementById('autostart-toggle'),
@@ -25,10 +55,18 @@ export function initUI(gameState) {
     prestigeInfo: document.getElementById('prestige-info'),
   };
   buildShop();
+  els.ringFill.style.strokeDasharray = String(RING_CIRCUMFERENCE);
   els.startBtn.addEventListener('click', () => actions.start());
-  els.resetBtn.addEventListener('click', () => actions.reset());
+  els.resetBtn.addEventListener('click', () => {
+    if (state.phase === 'work' && state.phaseRunning) showCheeky();
+    actions.reset();
+  });
   els.autoToggle.addEventListener('change', () => actions.setAuto(els.autoToggle.checked));
   els.prestigeBtn.addEventListener('click', () => actions.prestige());
+  els.ringWrap.addEventListener('click', () => {
+    // Poking the ring during study time earns a cheeky reminder.
+    if (state.phase === 'work' && state.phaseRunning) showCheeky();
+  });
 }
 
 // Callbacks wired by main.js; kept separate so ui.js never mutates state directly.
@@ -94,7 +132,19 @@ export function render(now = Date.now()) {
         ? (state.breakLong ? '☕ Long break ready — start when you are' : '☕ Break ready — start when you are')
         : `🍅 Focus ready — ${roundTag} — start when you are`);
   els.timerDisplay.textContent = fmtTime(info.remaining);
-  els.progressFill.style.width = `${(info.elapsed / info.duration) * 100}%`;
+  const progress = Math.min(1, Math.max(0, info.elapsed / info.duration));
+  els.ringFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - progress));
+
+  // Side-by-side timer + shop on wide screens, but only while the shop is open (breaks).
+  els.main.classList.toggle('shop-open', onBreak);
+
+  // During study time the tip line rotates cheeky reminders; outside work it clears.
+  if (state.phase === 'work' && state.phaseRunning) {
+    if (now >= nextCheekyAt) showCheeky(now);
+  } else if (els.tipLine.textContent) {
+    els.tipLine.textContent = '';
+    nextCheekyAt = now + 5_000; // first comment shortly after starting focus
+  }
 
   els.startBtn.classList.toggle('hidden', running);
   if (!running) els.startBtn.textContent = onBreak ? 'Start Break' : 'Start Focus';

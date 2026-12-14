@@ -16,11 +16,16 @@
   <main>
     <section id="timer-panel" class="panel">
       <div id="phase-label" class="phase-label"></div>
-      <div id="timer-display">--:--</div>
-      <div id="phase-progress"><div id="phase-progress-fill"></div></div>
+      <div id="timer-ring-wrap" title="focus ring">
+        <svg id="timer-ring" viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="ring-bg" cx="100" cy="100" r="88"></circle>
+          <circle class="ring-fill" id="ring-fill" cx="100" cy="100" r="88"></circle>
+        </svg>
+        <div id="timer-display">--:--</div>
+      </div>
+      <div id="tip-line" class="tip-line" aria-live="polite"></div>
 
       <button id="start-btn" class="start-btn hidden">Start Focus</button>
-      <button id="reset-btn" class="reset-btn">Reset timer</button>
       <label class="autostart"><input type="checkbox" id="autostart-toggle"> Auto-start next phase</label>
 
       <div id="stats"></div>
@@ -29,6 +34,7 @@
         <h2>Compost Bin</h2>
         <p id="prestige-info"></p>
         <button id="prestige-btn" data-action="prestige" disabled>Compost</button>
+        <button id="reset-btn" class="reset-btn">Reset timer</button>
       </div>
     </section>
 
